@@ -6,6 +6,8 @@ services:
     name: issue-triage-service
     runtime: docker
     plan: free
+    # Same region as the Neon database, so queries do not cross the country.
+    region: ohio
     healthCheckPath: /health
     envVars:
       # sync: false means "ask for the value in the dashboard". Secrets are never in this file.
