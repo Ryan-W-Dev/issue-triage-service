@@ -1,0 +1,50 @@
+[project]
+name = "issue-triage-service"
+version = "0.1.0"
+description = "A backend service that receives GitHub issue webhooks, queues triage jobs and exposes an API to review the decisions."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    "alembic>=1.20.1",
+    "anthropic>=2.14.0",
+    "fastapi>=0.162.5",
+    "httpx>=0.29.0",
+    "issue-triage-agent",
+    "psycopg[binary]>=3.3.9",
+    "pydantic-settings>=2.15.0",
+    "sqlalchemy>=2.0",
+    "uvicorn>=0.54.0",
+]
+
+[project.scripts]
+triage-service = "triage_service.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/triage_service"]
+
+# Needed because one dependency below is a direct Git reference.
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+# The agent is my first portfolio project. It is installed straight from GitHub,
+# pinned to a commit so a later change there cannot break this service unnoticed.
+[tool.uv.sources]
+issue-triage-agent = { git = "https://github.com/Ryan-W-Dev/issue-triage-agent", rev = "17b33fcf19ea9b21b7e927ca01a0c2af14b9398a" }

@@ -1,0 +1,23 @@
+# Render Blueprint: one free web service built from the Dockerfile.
+# The database is a Neon Postgres project, created separately; its connection
+# string is pasted into DATABASE_URL in the Render dashboard.
+services:
+  - type: web
+    name: issue-triage-service
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      # sync: false means "ask for the value in the dashboard". Secrets are never in this file.
+      - key: DATABASE_URL
+        sync: false
+      - key: GITHUB_WEBHOOK_SECRET
+        sync: false
+      - key: ALLOWED_REPOS
+        sync: false
+      - key: TRIAGE_MODE
+        value: stub
+      # The free plan has no background workers, so the worker loop runs in a
+      # thread inside the web process.
+      - key: RUN_WORKER_IN_API
+        value: "true"

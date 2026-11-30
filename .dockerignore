@@ -1,0 +1,9 @@
+# Keep secrets and local clutter out of the build context.
+.env
+.git
+.venv
+__pycache__
+.pytest_cache
+.ruff_cache
+*.db
+tests

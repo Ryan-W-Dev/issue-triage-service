@@ -1,0 +1,54 @@
+# Local stack: Postgres, the API and the worker.
+#   docker compose up --build
+#
+# The database password below is for this local stack only. Real values for a
+# deployment come from the host's secret settings, never from this file.
+
+x-service-env: &service-env
+  DATABASE_URL: postgresql://triage:triage@db:5432/triage
+  # Override these in a .env file next to this one (see .env.example).
+  GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-local-dev-secret}
+  ALLOWED_REPOS: ${ALLOWED_REPOS:-Ryan-W-Dev/triage-playground}
+  TRIAGE_MODE: ${TRIAGE_MODE:-stub}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+  APPLY_ON_APPROVE: ${APPLY_ON_APPROVE:-false}
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: triage
+      POSTGRES_PASSWORD: triage
+      POSTGRES_DB: triage
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    environment: *service-env
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: .
+    command: ["triage-service", "worker"]
+    environment: *service-env
+    # The image's health check calls the HTTP port, which the worker does not open.
+    healthcheck:
+      disable: true
+    depends_on:
+      # The API applies the migrations when it starts, so wait until it is healthy.
+      api:
+        condition: service_healthy
+
+volumes:
+  db-data:
