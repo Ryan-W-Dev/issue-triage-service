@@ -15,6 +15,11 @@ It does four things:
 4. An API, protected by API keys, lists the decisions and lets a reviewer approve or
    reject each one. Approval is the only step that can write to GitHub.
 
+**Live:** https://issue-triage-service.onrender.com ([health](https://issue-triage-service.onrender.com/health),
+[API docs](https://issue-triage-service.onrender.com/docs)). It runs on a free instance
+that sleeps when idle, so the first request can take up to a minute. It runs in stub
+mode and everything except `/health` and the docs needs a key or a signed webhook.
+
 The agent's README lists "triage on every new issue would need a webhook" as a
 limitation. This project is that webhook, and the review step I would want before
 letting a model label and comment on issues unattended.
@@ -291,6 +296,31 @@ on 3.10 only: the models no longer matched the migration. The fix was to name th
 column type explicitly. I found it only because I ran the tests on the oldest
 supported Python before pushing instead of leaving that to CI.
 
+## Deployment
+
+The service runs on [Render](https://render.com) (free web service, built from the
+Dockerfile) with a [Neon](https://neon.com) Postgres database (free plan), both in
+Ohio. [render.yaml](render.yaml) describes the Render side; the database URL and the
+webhook secret are entered in Render's dashboard and are not in the repository.
+
+Render's free plan shaped two things:
+
+- It has no background workers, so `RUN_WORKER_IN_API=true` runs the worker loop in a
+  thread inside the API process. Locally, and on any paid host, it is a separate process.
+- It has no pre-deploy step and no shell, so migrations run when the container starts,
+  and I create API keys by running `triage-service create-key` on my machine with
+  `DATABASE_URL` pointed at the Neon database.
+
+After deploying I sent the live service the same requests as in the examples above: a
+signed webhook (202, queued), the same delivery again (duplicate), a wrong signature
+(401), a repository off the allow list (403), then listed the decision, approved it,
+and was refused on the second approval (409).
+
+The first attempt did not work. Every signed webhook came back `invalid_signature`,
+because the secret I had pasted into Render was not the one in my local `.env`. I
+confirmed the code was not at fault by running the same image locally with the same
+secret, where the webhook was accepted, then re-entered the value in Render.
+
 ## Tests
 
 ```
@@ -342,8 +372,15 @@ the full 84 against Postgres 18 in Docker, and the Compose stack by hand as show
   (jobs 1 and 3).
 - **No request size limit** on the webhook body beyond what the server in front
   provides, and **no metrics endpoint**; the logs are the only observability.
-- **Not deployed yet.** There is a `render.yaml` for Render with a Neon database, but
-  I have not deployed with it, so treat it as untested.
+- **The free host sleeps.** Render stops the instance after 15 idle minutes and takes
+  about a minute to start it again. GitHub waits ten seconds for a webhook answer, so
+  a webhook that arrives while the service is asleep is recorded by GitHub as failed
+  and has to be redelivered by hand. The worker sleeps with it. A paid instance, or a
+  queue in front of the service, would remove this.
+- **Deploys are manual.** Render pulls from the public repository URL instead of a
+  connected GitHub account, so a push does not deploy by itself.
+- **The live service has only been exercised with my test sender**, not with a real
+  webhook configured on a GitHub repository.
 
 ## License
 
