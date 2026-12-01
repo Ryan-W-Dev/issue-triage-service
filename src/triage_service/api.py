@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, Query, Request
+from fastapi.responses import RedirectResponse
 from fastapi.security import APIKeyHeader
 from pydantic import ValidationError
 from sqlalchemy import func, select, text
@@ -123,6 +124,12 @@ def get_action_applier():
 
 
 # --- Routes ---
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    """There is nothing at the root, so send browsers to the API docs."""
+    return RedirectResponse("/docs")
 
 
 @app.get("/health", response_model=schemas.Health, tags=["ops"])

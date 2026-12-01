@@ -52,6 +52,13 @@ def test_health_needs_no_key(client):
     assert response.json() == {"status": "ok", "database": "ok"}
 
 
+def test_root_redirects_to_the_docs(client):
+    response = client.get("/", follow_redirects=False)
+
+    assert response.status_code == 307
+    assert response.headers["location"] == "/docs"
+
+
 def test_only_the_hash_of_a_key_is_stored(session, auth):
     stored = session.query(ApiKey).one()
 
