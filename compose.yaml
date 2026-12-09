@@ -16,7 +16,7 @@ x-service-env: &service-env
 
 services:
   db:
-    image: postgres:18
+    image: postgres:19
     environment:
       POSTGRES_USER: triage
       POSTGRES_PASSWORD: triage
