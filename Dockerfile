@@ -2,7 +2,7 @@
 # copies only that environment. The final image has no build tools, no git, no uv
 # and no source checkout.
 
-FROM python:3.13-slim AS builder
+FROM python:3.15-slim AS builder
 
 # git is needed because one dependency (my triage agent) is installed from GitHub.
 RUN apt-get update \
@@ -34,7 +34,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable
 
 
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 # Run as an unprivileged user: a bug in the service should not be root in the container.
 RUN groupadd --system --gid 1001 app \
